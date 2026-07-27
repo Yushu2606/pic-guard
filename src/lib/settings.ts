@@ -6,19 +6,24 @@
  * 两个独立字段——存储 key 从 v1 升到 v2（字段形状变了不少，反正还没有
  * 真实用户存量数据要迁移，直接起新 key 更干净，旧 key 下的数据自然失效，
  * 不会报错，只是读不到，回退到默认值）。
+ *
+ * 界面归并（v1.1 后的修订）：明水印的配置项在 UI 上收进「明水印高级设置」
+ * 一个面板，纯界面调整——字段名和存储 key（仍是 v2）一律没动，用户已存的
+ * 设置照常读回来。
  */
 import { VISIBLE_WATERMARK_DEFAULTS, type WatermarkPosition } from './pipeline/visibleWatermark';
 import type { VisibleFontPreset } from './fonts';
 import type { OutputFormat } from './pipeline/compress';
 
 export interface PersistedSettings {
-  // 明水印内容与基础参数
+  // 明水印文字（界面上单独一栏，跟暗水印内容对称）
   visibleText: string;
+
+  // 明水印其余配置：位置/透明度/字号/排版，界面上全部收在
+  //「明水印高级设置」这一个折叠面板里（归并时存储 key 没动）
   visiblePosition: WatermarkPosition;
   visibleOpacity: number;
   visibleFontSizeRatio: number;
-
-  // 明水印排版（v1.1，全部收在「明水印高级设置」折叠面板）
   visibleFontPreset: VisibleFontPreset;
   visibleFontCustom: string;
   visibleFontWeight: number;
@@ -52,7 +57,6 @@ export const DEFAULT_SETTINGS: PersistedSettings = {
   visiblePosition: VISIBLE_WATERMARK_DEFAULTS.position,
   visibleOpacity: VISIBLE_WATERMARK_DEFAULTS.opacity,
   visibleFontSizeRatio: VISIBLE_WATERMARK_DEFAULTS.fontSizeRatio,
-
   visibleFontPreset: 'sans',
   visibleFontCustom: '',
   visibleFontWeight: VISIBLE_WATERMARK_DEFAULTS.fontWeight,

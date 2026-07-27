@@ -1,8 +1,13 @@
 <script lang="ts">
-  /** 明水印完整排版配置——字体/字重/密度/倾斜角度/文字色/描边，全部有默认值，不改就是 v1.0 的观感。 */
+  /**
+   * 明水印的全部配置项——位置/字号/透明度/字体/字重/密度/倾斜角度/文字色/描边，
+   * 一处管理：位置、透明度、字号原先散在通用「高级选项」面板里，已并入这里，
+   * 别再往那边加明水印的项。全部有默认值，不改就是 v1.0 的观感。
+   */
   import Field from './ui/Field.svelte';
   import Input from './ui/Input.svelte';
   import RangeSlider from './ui/RangeSlider.svelte';
+  import SegmentedControl from './ui/SegmentedControl.svelte';
   import Select from './ui/Select.svelte';
   import ColorPicker from './ui/ColorPicker.svelte';
   import AdvancedPanel from './ui/AdvancedPanel.svelte';
@@ -12,7 +17,42 @@
   const s = settingsStore.value;
 </script>
 
-<AdvancedPanel title="明水印高级设置（字体/角度/颜色/描边）">
+<AdvancedPanel title="明水印高级设置（位置/字号/字体/颜色/描边）">
+  <Field label="位置">
+    <SegmentedControl
+      bind:value={s.visiblePosition}
+      name="visible-position"
+      options={[
+        { value: 'corner', label: '角标' },
+        { value: 'center', label: '中部大字' },
+        { value: 'tile', label: '全图平铺' },
+      ]}
+    />
+    {#if s.visiblePosition === 'corner'}
+      <p class="mt-1 text-[11px] leading-snug text-muted-foreground">
+        角标若刚好落在图片的透明/镂空区域，会自动换到画面里较实的一角
+      </p>
+    {/if}
+  </Field>
+
+  <RangeSlider
+    bind:value={s.visibleFontSizeRatio}
+    min={0.02}
+    max={0.12}
+    step={0.005}
+    label="字号"
+    formatValue={(v) => `${Math.round(v * 100)}%`}
+  />
+
+  <RangeSlider
+    bind:value={s.visibleOpacity}
+    min={0.1}
+    max={1}
+    step={0.05}
+    label="透明度"
+    formatValue={(v) => `${Math.round(v * 100)}%`}
+  />
+
   <Field label="字体">
     <Select
       bind:value={s.visibleFontPreset}

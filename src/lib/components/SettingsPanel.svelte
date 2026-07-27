@@ -21,22 +21,9 @@
     <Input id="visible-text" bind:value={s.visibleText} placeholder="@你的ID" maxlength={40} />
   </Field>
 
-  <Field label="明水印位置">
-    <SegmentedControl
-      bind:value={s.visiblePosition}
-      name="visible-position"
-      options={[
-        { value: 'corner', label: '角标' },
-        { value: 'center', label: '中部大字' },
-        { value: 'tile', label: '全图平铺' },
-      ]}
-    />
-    {#if s.visiblePosition === 'corner'}
-      <p class="mt-1 text-[11px] leading-snug text-muted-foreground">
-        角标若刚好落在图片的透明/镂空区域，会自动换到画面里较实的一角
-      </p>
-    {/if}
-  </Field>
+  <!-- 明水印的其余配置（位置/字号/透明度/字体/颜色/描边）全在这个面板里，
+       紧跟着文字输入框，别再散到下面的通用「高级选项」去 -->
+  <VisibleWatermarkAdvanced />
 
   <Field
     label="暗水印内容（隐形，用于溯源）"
@@ -76,8 +63,6 @@
     </Field>
   {/if}
 
-  <VisibleWatermarkAdvanced />
-
   <AdvancedPanel title="高级选项">
     <Field label="作者 Artist（可选，写入 EXIF Artist / XMP dc:creator）" id="artist" hint="填画师本人署名；仅 JPEG 输出支持写入元数据，留空则不写入">
       <Input id="artist" bind:value={s.artistText} placeholder="例如 屿" disabled={s.outputFormat === 'png'} />
@@ -112,24 +97,6 @@
         formatValue={(v) => v.toFixed(2)}
       />
     {/if}
-
-    <RangeSlider
-      bind:value={s.visibleOpacity}
-      min={0.1}
-      max={1}
-      step={0.05}
-      label="明水印透明度"
-      formatValue={(v) => `${Math.round(v * 100)}%`}
-    />
-
-    <RangeSlider
-      bind:value={s.visibleFontSizeRatio}
-      min={0.02}
-      max={0.12}
-      step={0.005}
-      label="明水印字号"
-      formatValue={(v) => `${Math.round(v * 100)}%`}
-    />
 
     <RangeSlider
       bind:value={s.darkStrength}
