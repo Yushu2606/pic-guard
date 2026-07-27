@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:attack": "tsx test/node/run-watermark-attack-report.ts"
+    "test:attack": "bun test/node/run-watermark-attack-report.ts"
   },
   "devDependencies": {
     "@internationalized/date": "3.8.2",
