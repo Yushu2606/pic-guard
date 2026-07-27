@@ -95,6 +95,40 @@ export function genShapeMix(width: number, height: number, seed: number): PixelB
   return buf;
 }
 
+/**
+ * 带透明通道的测试图：模拟"光效/水感/液态质感"这类画师圈常见半透明构图——
+ * 中心一块不透明"主体"（水印实际能嵌入的地方）、一圈半透明"光效"过渡环
+ * （alpha 感知规则下会被跳过）、主体外全透明（也跳过）。中心位置和半径按
+ * 种子轻微抖动，避免 12 张测试图用的是完全一样的透明几何。
+ */
+export function genTransparentTestImage(width: number, height: number, seed: number): PixelBuffer {
+  const rnd = mulberry32(seed);
+  const buf = genShapeMix(width, height, seed);
+
+  const cx = width * (0.42 + rnd() * 0.16);
+  const cy = height * (0.42 + rnd() * 0.16);
+  const bodyRadius = Math.min(width, height) * (0.28 + rnd() * 0.08);
+  const glowRadius = bodyRadius * 1.4;
+
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const o = (y * width + x) * 4;
+      const dist = Math.sqrt((x - cx) ** 2 + (y - cy) ** 2);
+      let alpha: number;
+      if (dist < bodyRadius) {
+        alpha = 255; // 主体：完全不透明，暗水印应该嵌到这里
+      } else if (dist < glowRadius) {
+        const t = (dist - bodyRadius) / (glowRadius - bodyRadius);
+        alpha = Math.round(255 * (1 - t) * 0.6); // 光效过渡环：半透明，向外衰减
+      } else {
+        alpha = 0; // 主体外：全透明
+      }
+      buf.data[o + 3] = alpha;
+    }
+  }
+  return buf;
+}
+
 export type TestImageKind = 'gradient' | 'noise' | 'shape-mix';
 
 export function genTestImage(kind: TestImageKind, width: number, height: number, seed: number): PixelBuffer {
@@ -110,6 +144,15 @@ export function genTestSuite(count: number, width: number, height: number, baseS
   for (let i = 0; i < count; i++) {
     const kind = kinds[i % kinds.length];
     out.push(genTestImage(kind, width, height, baseSeed + i * 7919));
+  }
+  return out;
+}
+
+/** 生成一批带透明通道的测试图（光效/水感构图），供 alpha 感知暗水印测试用。 */
+export function genTransparentTestSuite(count: number, width: number, height: number, baseSeed: number): PixelBuffer[] {
+  const out: PixelBuffer[] = [];
+  for (let i = 0; i < count; i++) {
+    out.push(genTransparentTestImage(width, height, baseSeed + i * 7919));
   }
   return out;
 }

@@ -56,3 +56,24 @@ export function cropEdges(img: PixelBuffer, fracEachSide: number): PixelBuffer {
 export async function toBaselineJpegPixels(img: PixelBuffer, quality: number): Promise<PixelBuffer> {
   return jpegRecompress(img, quality);
 }
+
+function hexToRgbTuple(hex: string): { r: number; g: number; b: number } {
+  const clean = hex.replace('#', '');
+  return {
+    r: parseInt(clean.substring(0, 2), 16) || 0,
+    g: parseInt(clean.substring(2, 4), 16) || 0,
+    b: parseInt(clean.substring(4, 6), 16) || 0,
+  };
+}
+
+/**
+ * 把带 alpha 的像素合成到纯色背景上——Node 版 flattenToColor（浏览器端是
+ * canvasUtils.ts 的同名函数，用 Canvas fillRect+drawImage）。这里用 sharp
+ * 的 flatten 操作，语义等价：alpha 加权合成到背景色，输出结果 alpha 全 255。
+ * 专门用来测"透明图先铺底转 JPEG 再提取"这条退化路径（见 run-watermark-
+ * attack-report.ts 的透明图测试）。
+ */
+export async function flattenToColor(img: PixelBuffer, hexColor = '#ffffff'): Promise<PixelBuffer> {
+  const background = hexToRgbTuple(hexColor);
+  return toPixelBuffer(fromPixelBuffer(img).flatten({ background }));
+}

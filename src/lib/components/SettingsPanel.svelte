@@ -4,7 +4,9 @@
   import RangeSlider from './ui/RangeSlider.svelte';
   import SegmentedControl from './ui/SegmentedControl.svelte';
   import AdvancedPanel from './ui/AdvancedPanel.svelte';
+  import ColorPicker from './ui/ColorPicker.svelte';
   import Button from './ui/Button.svelte';
+  import VisibleWatermarkAdvanced from './VisibleWatermarkAdvanced.svelte';
   import { CAPACITY_BYTES } from '../core/blockWatermark';
   import { settingsStore } from '../stores/settingsStore.svelte';
 
@@ -29,6 +31,11 @@
         { value: 'tile', label: '全图平铺' },
       ]}
     />
+    {#if s.visiblePosition === 'corner'}
+      <p class="mt-1 text-[11px] leading-snug text-muted-foreground">
+        角标若刚好落在图片的透明/镂空区域，会自动换到画面里较实的一角
+      </p>
+    {/if}
   </Field>
 
   <Field
@@ -36,7 +43,7 @@
     id="dark-text"
     hint={darkOverCapacity
       ? `已超出容量上限，超出部分处理时会被截断（${darkBytesUsed}/${CAPACITY_BYTES} 字节，中文每字约 3 字节）`
-      : `容量上限 ${CAPACITY_BYTES} 字节（${darkBytesUsed}/${CAPACITY_BYTES}），中文每字约占 3 字节；留空则不加暗水印`}
+      : `容量上限 ${CAPACITY_BYTES} 字节（${darkBytesUsed}/${CAPACITY_BYTES}），中文每字约占 3 字节；留空则不加暗水印。透明图只在不透明区域嵌入，镂空/半透明部分太多会提示容量不足`}
   >
     <Input
       id="dark-text"
@@ -46,9 +53,44 @@
     />
   </Field>
 
+  <Field label="输出格式">
+    <SegmentedControl
+      bind:value={s.outputFormat}
+      name="output-format"
+      options={[
+        { value: 'jpeg', label: 'JPEG（体积小，需铺底）' },
+        { value: 'png', label: 'PNG（保留透明，体积大）' },
+      ]}
+    />
+  </Field>
+
+  {#if s.outputFormat === 'jpeg'}
+    <Field label="铺底色" hint="JPEG 不支持透明通道，透明区域会合成到这个颜色上；半透明的光效/水感元素铺白底可能被冲淡，可以试试黑底或自定义色">
+      <ColorPicker
+        bind:value={s.jpegBackgroundColor}
+        presets={[
+          { label: '白', value: '#ffffff' },
+          { label: '黑', value: '#000000' },
+        ]}
+      />
+    </Field>
+  {/if}
+
+  <VisibleWatermarkAdvanced />
+
   <AdvancedPanel title="高级选项">
-    <Field label="版权署名（可选，写入 EXIF / XMP）" id="copyright" hint="写入图片元数据的 Artist / Copyright 字段；留空则不写入，输出仍是干净的（自动清除原图所有元数据）">
-      <Input id="copyright" bind:value={s.copyrightText} placeholder="例如 © 你的工作室" />
+    <Field label="作者 Artist（可选，写入 EXIF Artist / XMP dc:creator）" id="artist" hint="填画师本人署名；仅 JPEG 输出支持写入元数据，留空则不写入">
+      <Input id="artist" bind:value={s.artistText} placeholder="例如 屿" disabled={s.outputFormat === 'png'} />
+    </Field>
+
+    <Field
+      label="版权 Copyright（可选，写入 EXIF Copyright / XMP dc:rights）"
+      id="copyright"
+      hint={s.outputFormat === 'png'
+        ? 'PNG 输出暂不支持写入元数据（PNG 的元数据机制跟 JPEG 完全不同，这次没做），选 JPEG 才能用'
+        : '填权利声明，比如「© 某某，禁止商用」；仅 JPEG 输出支持写入元数据'}
+    >
+      <Input id="copyright" bind:value={s.copyrightText} placeholder="例如 © 你的工作室" disabled={s.outputFormat === 'png'} />
     </Field>
 
     <RangeSlider
@@ -60,14 +102,16 @@
       formatValue={(v) => `${v}px`}
     />
 
-    <RangeSlider
-      bind:value={s.quality}
-      min={0.5}
-      max={1}
-      step={0.01}
-      label="导出质量（JPEG）"
-      formatValue={(v) => v.toFixed(2)}
-    />
+    {#if s.outputFormat === 'jpeg'}
+      <RangeSlider
+        bind:value={s.quality}
+        min={0.5}
+        max={1}
+        step={0.01}
+        label="导出质量（JPEG）"
+        formatValue={(v) => v.toFixed(2)}
+      />
+    {/if}
 
     <RangeSlider
       bind:value={s.visibleOpacity}

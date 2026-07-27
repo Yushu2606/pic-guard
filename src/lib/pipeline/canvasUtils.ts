@@ -18,20 +18,59 @@ export function getCtx2d(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
 }
 
 /**
- * 把任意来源（含透明通道）绘制到一块铺了白底的画布上。
+ * 把任意来源（含透明通道）绘制到一块铺了指定底色的画布上。
  *
- * 必须在流水线最开始做（降采样、明水印、暗水印之前），不能拖到最后导出
- * JPEG 那一步才做——如果暗水印先嵌入到还带透明通道的像素里，透明区域在
- * canvas 里通常是 (0,0,0,0)，最后铺白底合成时这些像素会被完全替换成白色，
- * 之前嵌进去的水印信息也就跟着没了。所以"透明转白底"必须是第一步。
+ * 只有输出格式选 JPEG 时才会调用（PNG 输出路径整个跳过这一步，走
+ * preserveAlphaCanvas，保留透明通道到底）。JPEG 路径下必须在流水线最开始做
+ * （降采样、明水印、暗水印之前），不能拖到最后导出那一步——如果暗水印先
+ * 嵌入到还带透明通道的像素里，透明区域在 canvas 里通常是 (0,0,0,0)，最后
+ * 铺底合成时这些像素会被完全替换成底色，之前嵌进去的水印信息也就跟着没了。
+ * 所以"透明转底色"必须是 JPEG 路径的第一步。
+ *
+ * v1.1：底色可配置（默认仍是白），因为半透明光效/水感元素铺白底会被冲灰，
+ * 有些画师需要铺黑底或自定义色才不毁质感——铺什么颜色终究是有损的妥协，
+ * 真正不想有损的应该选 PNG 输出（见 preserveAlphaCanvas），这个函数只是
+ * 让"必须铺底"这个前提下的效果稍微可控一点。
  */
-export function flattenToWhite(source: CanvasImageSource, width: number, height: number): HTMLCanvasElement {
+export function flattenToColor(
+  source: CanvasImageSource,
+  width: number,
+  height: number,
+  hexColor: string = '#ffffff'
+): HTMLCanvasElement {
   const canvas = makeCanvas(width, height);
   const ctx = getCtx2d(canvas);
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = hexColor;
   ctx.fillRect(0, 0, width, height);
   ctx.drawImage(source, 0, 0, width, height);
   return canvas;
+}
+
+/** PNG 输出路径用：原样拷贝到新画布，保留 alpha，不做任何合成。 */
+export function preserveAlphaCanvas(source: CanvasImageSource, width: number, height: number): HTMLCanvasElement {
+  const canvas = makeCanvas(width, height);
+  const ctx = getCtx2d(canvas);
+  ctx.drawImage(source, 0, 0, width, height);
+  return canvas;
+}
+
+/**
+ * 采样检测画布是否存在有意义的透明像素（网格抽样，不逐像素扫，控制大图开销）。
+ * 明水印角标避空、UI 提示这些地方用，不用于暗水印——暗水印的参与判定是
+ * 逐块精确判的，见 core/blockWatermark.ts 的 blockParticipates。
+ */
+export function canvasHasTransparency(canvas: HTMLCanvasElement, sampleStep = 7): boolean {
+  const ctx = getCtx2d(canvas);
+  const { width, height } = canvas;
+  const { data } = ctx.getImageData(0, 0, width, height);
+  const rowStride = width * 4;
+  for (let y = 0; y < height; y += sampleStep) {
+    const rowOff = y * rowStride;
+    for (let x = 0; x < width; x += sampleStep) {
+      if (data[rowOff + x * 4 + 3] < 255) return true;
+    }
+  }
+  return false;
 }
 
 function stepResize(source: CanvasImageSource, destW: number, destH: number): HTMLCanvasElement {

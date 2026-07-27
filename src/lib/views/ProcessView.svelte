@@ -2,12 +2,14 @@
   import Dropzone from '../components/Dropzone.svelte';
   import SettingsPanel from '../components/SettingsPanel.svelte';
   import ResultCard from '../components/ResultCard.svelte';
+  import WatermarkPreview from '../components/WatermarkPreview.svelte';
   import Button from '../components/ui/Button.svelte';
   import ProgressBar from '../components/ui/ProgressBar.svelte';
   import Card from '../components/ui/Card.svelte';
   import { settingsStore } from '../stores/settingsStore.svelte';
   import { processBatch, zipResults, type PipelineResult, type BatchProgress } from '../pipeline/process';
   import { VISIBLE_WATERMARK_DEFAULTS } from '../pipeline/visibleWatermark';
+  import { resolveFontFamily } from '../fonts';
   import { hasIncomingShare, consumeSharedFiles } from '../shareTarget';
   import Package from '@lucide/svelte/icons/package';
   import Wand2 from '@lucide/svelte/icons/wand-sparkles';
@@ -63,11 +65,20 @@
           position: s.visiblePosition,
           opacity: s.visibleOpacity,
           fontSizeRatio: s.visibleFontSizeRatio,
+          fontFamily: resolveFontFamily(s.visibleFontPreset, s.visibleFontCustom),
+          fontWeight: s.visibleFontWeight,
+          tileDensity: s.visibleTileDensity,
+          rotationDeg: s.visibleRotationDeg,
+          textColor: s.visibleTextColor,
+          strokeWidthRatio: s.visibleStrokeWidthRatio,
+          strokeColor: s.visibleStrokeColor,
         },
         darkText: s.darkText,
         darkStrength: s.darkStrength,
+        outputFormat: s.outputFormat,
+        jpegBackgroundColor: s.jpegBackgroundColor,
         quality: s.quality,
-        copyright: { artist: s.copyrightText || undefined, copyright: s.copyrightText || undefined },
+        copyright: { artist: s.artistText || undefined, copyright: s.copyrightText || undefined },
       };
 
       const done = await processBatch(files, opts, (p) => (progress = p));
@@ -127,6 +138,8 @@
         </Button>
       </div>
     </Card>
+
+    <WatermarkPreview file={files[0]} settings={s} />
 
     <SettingsPanel />
 

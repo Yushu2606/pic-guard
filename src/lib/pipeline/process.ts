@@ -1,25 +1,29 @@
 /**
- * 流水线编排：四步固定顺序 —— 降采样 → 明水印 → 暗水印 → 压缩+元数据。
- * 透明转白底作为"第 0 步"提前到最开始（原因见 canvasUtils.ts 顶部注释）。
+ * 流水线编排：降采样 → 明水印 → 暗水印 → 压缩+元数据。
+ *
+ * v1.1 起，"透明转底色"不再是无条件的第 0 步——只有输出格式选 JPEG 时才做
+ * （JPEG 没有 alpha 通道，必须铺底；铺什么颜色现在可配置）。选 PNG 时整个
+ * 跳过铺底，透明通道保留到底，暗水印按 core/blockWatermark.ts 的 alpha
+ * 感知规则自动只在近不透明块上嵌入。两条路径共用同一份下游代码（降采样/
+ * 明水印/暗水印/导出），分支只在"要不要铺底"这一个点上，别处不重复。
  */
-import { flattenToWhite, downsampleCanvas, getCtx2d, fileToCanvas } from './canvasUtils';
+import { flattenToColor, preserveAlphaCanvas, downsampleCanvas, getCtx2d, fileToCanvas } from './canvasUtils';
 import { drawVisibleWatermark, type VisibleWatermarkOptions } from './visibleWatermark';
-import { exportFinalJpeg } from './compress';
+import { exportFinal, type OutputFormat } from './compress';
 import type { CopyrightFields } from './metadata';
-import {
-  embedWatermark,
-  estimateRedundancy,
-  MIN_RELIABLE_REDUNDANCY,
-  CAPACITY_BYTES,
-  type PixelBuffer,
-} from '../core/blockWatermark';
+import { embedWatermark, type PixelBuffer } from '../core/blockWatermark';
 
 export interface PipelineOptions {
   maxDimension: number;
   visible: VisibleWatermarkOptions;
   darkText: string;
   darkStrength: number;
+  outputFormat: OutputFormat;
+  /** 仅 JPEG 路径生效。 */
+  jpegBackgroundColor: string;
+  /** 仅 JPEG 路径生效。 */
   quality: number;
+  /** 仅 JPEG 路径生效（PNG 暂不支持写元数据，见 compress.ts 顶部注释）。 */
   copyright: CopyrightFields;
 }
 
@@ -31,12 +35,15 @@ export interface DarkWatermarkOutcome {
   usedBytes: number;
   usedText: string;
   capacityBytes: number;
+  totalBlocks: number;
+  participatingBlocks: number;
   averageRedundancy: number;
 }
 
 export interface PipelineResult {
   fileName: string;
   blob: Blob;
+  format: OutputFormat;
   width: number;
   height: number;
   originalBytes: number;
@@ -51,7 +58,9 @@ const noDarkWatermark: DarkWatermarkOutcome = {
   truncated: false,
   usedBytes: 0,
   usedText: '',
-  capacityBytes: CAPACITY_BYTES,
+  capacityBytes: 0,
+  totalBlocks: 0,
+  participatingBlocks: 0,
   averageRedundancy: 0,
 };
 
@@ -59,7 +68,10 @@ export async function processImage(file: File, opts: PipelineOptions): Promise<P
   const t0 = performance.now();
 
   const srcCanvas = await fileToCanvas(file);
-  let canvas = flattenToWhite(srcCanvas, srcCanvas.width, srcCanvas.height);
+  let canvas =
+    opts.outputFormat === 'png'
+      ? preserveAlphaCanvas(srcCanvas, srcCanvas.width, srcCanvas.height)
+      : flattenToColor(srcCanvas, srcCanvas.width, srcCanvas.height, opts.jpegBackgroundColor);
 
   canvas = downsampleCanvas(canvas, opts.maxDimension);
 
@@ -68,43 +80,41 @@ export async function processImage(file: File, opts: PipelineOptions): Promise<P
   let darkWatermark: DarkWatermarkOutcome = noDarkWatermark;
   const darkText = opts.darkText.trim();
   if (darkText) {
-    const redundancy = estimateRedundancy(canvas.width, canvas.height);
-    if (redundancy < MIN_RELIABLE_REDUNDANCY) {
-      darkWatermark = {
-        ...noDarkWatermark,
-        attempted: true,
-        skipped: true,
-        skipReason: '图片尺寸过小，嵌入冗余不足，已跳过暗水印（不影响其他三步）',
-      };
-    } else {
-      const ctx = getCtx2d(canvas);
-      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const pixelBuffer: PixelBuffer = { data: imageData.data, width: canvas.width, height: canvas.height };
-      const embedResult = embedWatermark(pixelBuffer, darkText, { strength: opts.darkStrength });
-      ctx.putImageData(
-        new ImageData(embedResult.image.data, canvas.width, canvas.height),
-        0,
-        0
-      );
-      darkWatermark = {
-        attempted: true,
-        skipped: false,
-        truncated: embedResult.truncated,
-        usedBytes: embedResult.usedBytes,
-        usedText: embedResult.usedText,
-        capacityBytes: embedResult.capacityBytes,
-        averageRedundancy: embedResult.averageRedundancy,
-      };
+    const ctx = getCtx2d(canvas);
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const pixelBuffer: PixelBuffer = { data: imageData.data, width: canvas.width, height: canvas.height };
+    const embedResult = embedWatermark(pixelBuffer, darkText, { strength: opts.darkStrength });
+
+    if (!embedResult.skipped) {
+      ctx.putImageData(new ImageData(embedResult.image.data, canvas.width, canvas.height), 0, 0);
     }
+
+    darkWatermark = {
+      attempted: true,
+      skipped: embedResult.skipped,
+      skipReason: embedResult.skipReason,
+      truncated: embedResult.truncated,
+      usedBytes: embedResult.usedBytes,
+      usedText: embedResult.usedText,
+      capacityBytes: embedResult.capacityBytes,
+      totalBlocks: embedResult.totalBlocks,
+      participatingBlocks: embedResult.participatingBlocks,
+      averageRedundancy: embedResult.averageRedundancy,
+    };
   }
 
-  const blob = await exportFinalJpeg(canvas, { quality: opts.quality, copyright: opts.copyright });
+  const blob = await exportFinal(canvas, {
+    format: opts.outputFormat,
+    quality: opts.quality,
+    copyright: opts.outputFormat === 'jpeg' ? opts.copyright : undefined,
+  });
 
   const t1 = performance.now();
 
   return {
     fileName: file.name,
     blob,
+    format: opts.outputFormat,
     width: canvas.width,
     height: canvas.height,
     originalBytes: file.size,
@@ -137,10 +147,11 @@ export async function processBatch(
   return results;
 }
 
-function suggestOutputName(originalName: string): string {
+function suggestOutputName(originalName: string, format: OutputFormat): string {
   const dot = originalName.lastIndexOf('.');
   const base = dot > 0 ? originalName.slice(0, dot) : originalName;
-  return `${base}_pic-guard.jpg`;
+  const ext = format === 'png' ? 'png' : 'jpg';
+  return `${base}_pic-guard.${ext}`;
 }
 
 export async function zipResults(results: PipelineResult[]): Promise<Blob> {
@@ -148,10 +159,11 @@ export async function zipResults(results: PipelineResult[]): Promise<Blob> {
   const zip = new JSZip();
   const usedNames = new Set<string>();
   for (const r of results) {
-    let name = suggestOutputName(r.fileName);
+    const ext = r.format === 'png' ? 'png' : 'jpg';
+    let name = suggestOutputName(r.fileName, r.format);
     let i = 2;
     while (usedNames.has(name)) {
-      name = suggestOutputName(r.fileName).replace(/\.jpg$/, `_${i}.jpg`);
+      name = suggestOutputName(r.fileName, r.format).replace(new RegExp(`\\.${ext}$`), `_${i}.${ext}`);
       i++;
     }
     usedNames.add(name);

@@ -3,7 +3,7 @@
   import Badge from './ui/Badge.svelte';
   import CompareSlider from './CompareSlider.svelte';
   import { formatBytes, formatMs } from '../utils';
-  import type { PipelineResult } from '../pipeline/process';
+  import { suggestOutputName, type PipelineResult } from '../pipeline/process';
   import Download from '@lucide/svelte/icons/download';
 
   interface Props {
@@ -17,7 +17,7 @@
   function download() {
     const a = document.createElement('a');
     a.href = afterUrl;
-    a.download = result.fileName.replace(/\.[^.]+$/, '') + '_pic-guard.jpg';
+    a.download = suggestOutputName(result.fileName, result.format);
     a.click();
   }
 
@@ -40,12 +40,15 @@
   {/if}
 
   <div class="flex flex-wrap items-center gap-1.5">
+    <Badge variant="outline">{result.format.toUpperCase()}</Badge>
     <Badge variant="outline">{result.width}×{result.height}px</Badge>
     <Badge variant="outline">{formatBytes(result.outputBytes)}（原图 {formatBytes(result.originalBytes)}，{ratio >= 0 ? '省' : '增'} {Math.abs(ratio)}%）</Badge>
     <Badge variant="outline">耗时 {formatMs(result.elapsedMs)}</Badge>
     <Badge variant="secondary">已清除原图元数据</Badge>
     {#if result.darkWatermark.attempted && !result.darkWatermark.skipped}
-      <Badge variant="success">暗水印已嵌入（{result.darkWatermark.usedBytes}/{result.darkWatermark.capacityBytes} 字节，冗余约 {result.darkWatermark.averageRedundancy.toFixed(0)}x）</Badge>
+      <Badge variant="success">
+        暗水印已嵌入（{result.darkWatermark.usedBytes}/{result.darkWatermark.capacityBytes} 字节，冗余约 {result.darkWatermark.averageRedundancy.toFixed(0)}x{#if result.darkWatermark.participatingBlocks < result.darkWatermark.totalBlocks}，{Math.round((result.darkWatermark.participatingBlocks / result.darkWatermark.totalBlocks) * 100)}% 不透明区域参与{/if}）
+      </Badge>
       {#if result.darkWatermark.truncated}
         <Badge variant="destructive">文本超出容量，已截断</Badge>
       {/if}
