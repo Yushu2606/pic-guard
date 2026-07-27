@@ -96,9 +96,9 @@ async function main() {
   // 4b. EXIF+XMP 写入——生产同款代码
   t0 = performance.now();
   let withMeta = new Uint8Array(finalJpeg);
-  const xmpSeg = buildXmpApp1({ artist: '屿工作室', copyright: '© 2026 屿工作室' });
+  const xmpSeg = buildXmpApp1({ artist: '示例工作室', copyright: '© 2026 示例工作室' });
   if (xmpSeg) withMeta = injectApp1(withMeta, xmpSeg);
-  const exifSeg = buildExifApp1({ artist: '屿工作室', copyright: '© 2026 屿工作室' });
+  const exifSeg = buildExifApp1({ artist: '示例工作室', copyright: '© 2026 示例工作室' });
   if (exifSeg) withMeta = injectApp1(withMeta, exifSeg);
   t1 = performance.now();
   const metaMs = t1 - t0;

@@ -20,18 +20,18 @@ describe('writeCopyrightMetadata / readCopyrightMetadata（EXIF+XMP 编排层）
 
   it('写入后能通过 readCopyrightMetadata 读回（EXIF 和 XMP 双写，优先信 XMP）', async () => {
     const blob = fakeJpegBlob();
-    const out = await writeCopyrightMetadata(blob, { artist: '屿', copyright: '© 屿宝' });
+    const out = await writeCopyrightMetadata(blob, { artist: '测试作者', copyright: '© 测试工作室' });
     expect(out.size).toBeGreaterThan(blob.size);
 
     const read = await readCopyrightMetadata(out);
-    expect(read.artist).toBe('屿');
-    expect(read.copyright).toBe('© 屿宝');
+    expect(read.artist).toBe('测试作者');
+    expect(read.copyright).toBe('© 测试工作室');
   });
 
   it('前后空白会被裁剪', async () => {
     const blob = fakeJpegBlob();
-    const out = await writeCopyrightMetadata(blob, { artist: '  屿工作室  ' });
+    const out = await writeCopyrightMetadata(blob, { artist: '  测试工作室  ' });
     const read = await readCopyrightMetadata(out);
-    expect(read.artist).toBe('屿工作室');
+    expect(read.artist).toBe('测试工作室');
   });
 });

@@ -55,16 +55,36 @@ export interface ExtractResult {
   blockCols: number;
 }
 
-/** 默认嵌入强度（DCT 系数差值的最小安全边距）。数值来自 test/node 攻击实测调参，见 README。
- *  实测：delta=10 左右重压缩 q0.6 就开始大面积失败，delta>=17 已经能稳定 100% 通过两条硬门槛；
- *  这里选 28，在已确认的安全区间中段，给真实世界内容多样性留冗余，而不是卡着刚好及格的边界。 */
-export const DEFAULT_DELTA = 28;
+/**
+ * 默认嵌入强度（DCT 系数差值的最小安全边距）。数值来自 test/node 攻击实测
+ * 调参，见 README。
+ *
+ * 实测：delta=10 左右重压缩 q0.6 就开始大面积失败，delta>=17 已经能稳定
+ * 100% 通过两条硬门槛。这里选 20，在安全区间里但不是拍到区间中段最高处——
+ * 权衡的另一头是肉眼可见度：把嵌入前后的图片直接（不经 JPEG）目视对比，
+ * 大面积纯色/极简渐变这类完全没有天然纹理的区域上，delta 越大扰动纹路越
+ * 明显（delta=28 时 PSNR≈35.3dB 且纹路清晰可辨；delta=20 时 PSNR≈38.2dB，
+ * 纹路淡但仍在仔细看时可辨）；纹理丰富的内容（照片、带光影层次的插画）
+ * 因为自带遮蔽效应，同样强度下基本看不出来。选 20 是"贴着够用的强度、
+ * 不为了更大安全边际去牺牲画质"的折中，纯色测试图这种最不利情形下也没有
+ * 完全隐形——这一点在 README「已知限制」里如实写了，没有粉饰成"肉眼绝对
+ * 无感"。
+ */
+export const DEFAULT_DELTA = 20;
 
 /** 单张图能装下的水印文本上限（UTF-8 字节），固定值，与图片尺寸无关。 */
 export const CAPACITY_BYTES = MAX_PAYLOAD_BYTES;
 
-/** 冗余投票数低于这个值就认为不可靠，UI 应提示"图片过小"。约对应 130x130px 起。 */
-export const MIN_RELIABLE_REDUNDANCY = 3;
+/**
+ * 冗余投票数低于这个值就认为不可靠，UI 应提示"图片过小"并跳过暗水印。
+ *
+ * 实测校准过（不是拍脑袋数）：q0.6 重压缩这个门槛在冗余度约 2.5x 和 3.7x
+ * 之间有一个陡峭的悬崖——2.5x 十次全灭、3.7x 十次全过，中间没有缓坡。
+ * 直接把阈值卡在悬崖边缘（比如设成 3）风险太大，不同内容/不同种子测出来的
+ * 悬崖位置会有点抖动。这里选 6，对应大约 400x300px 起（实测在这个尺寸上
+ * q0.6 重压缩 8/8 全过，冗余度约 6.6x），离悬崖有安全边际。
+ */
+export const MIN_RELIABLE_REDUNDANCY = 6;
 
 const PAIRS: ReadonlyArray<readonly [readonly [number, number], readonly [number, number]]> = [
   [

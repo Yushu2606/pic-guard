@@ -48,7 +48,7 @@
 
   <AdvancedPanel title="高级选项">
     <Field label="版权署名（可选，写入 EXIF / XMP）" id="copyright" hint="写入图片元数据的 Artist / Copyright 字段；留空则不写入，输出仍是干净的（自动清除原图所有元数据）">
-      <Input id="copyright" bind:value={s.copyrightText} placeholder="例如 © 屿工作室" />
+      <Input id="copyright" bind:value={s.copyrightText} placeholder="例如 © 你的工作室" />
     </Field>
 
     <RangeSlider

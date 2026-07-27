@@ -9,11 +9,11 @@ function makeFakeJpeg(): Uint8Array {
 describe('XMP APP1 写入/读取', () => {
   it('往返：dc:creator / dc:rights 能读回原值（含中文）', () => {
     const jpeg = makeFakeJpeg();
-    const seg = buildXmpApp1({ artist: '予纾工作室', copyright: '© 2026 予纾，禁止商用' })!;
+    const seg = buildXmpApp1({ artist: '测试工作室', copyright: '© 2026 测试作者，禁止商用' })!;
     const withXmp = injectApp1(jpeg, seg);
     const read = readXmpCopyright(withXmp);
-    expect(read.artist).toBe('予纾工作室');
-    expect(read.copyright).toBe('© 2026 予纾，禁止商用');
+    expect(read.artist).toBe('测试工作室');
+    expect(read.copyright).toBe('© 2026 测试作者，禁止商用');
   });
 
   it('两个字段都空时不生成段', () => {

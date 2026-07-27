@@ -17,11 +17,11 @@ function makeFakeJpegWithApp0(): Uint8Array {
 describe('EXIF APP1 写入/读取', () => {
   it('往返：写入 Artist/Copyright 后能读回原值（含中文）', () => {
     const jpeg = makeFakeJpegWithApp0();
-    const seg = buildExifApp1({ artist: '予纾工作室', copyright: '© 2026 予纾' })!;
+    const seg = buildExifApp1({ artist: '测试工作室', copyright: '© 2026 测试作者' })!;
     const withExif = injectApp1(jpeg, seg);
     const read = readExifCopyright(withExif);
-    expect(read.artist).toBe('予纾工作室');
-    expect(read.copyright).toBe('© 2026 予纾');
+    expect(read.artist).toBe('测试工作室');
+    expect(read.copyright).toBe('© 2026 测试作者');
   });
 
   it('只写一个字段时另一个字段应为 undefined', () => {
