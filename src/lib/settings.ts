@@ -11,9 +11,9 @@
  * 一个面板，纯界面调整——字段名和存储 key（仍是 v2）一律没动，用户已存的
  * 设置照常读回来。
  */
-import { VISIBLE_WATERMARK_DEFAULTS, type WatermarkPosition } from './pipeline/visibleWatermark';
-import type { VisibleFontPreset } from './fonts';
-import type { OutputFormat } from './pipeline/compress';
+import { VISIBLE_WATERMARK_DEFAULTS, type WatermarkPosition } from "./pipeline/visibleWatermark";
+import type { VisibleFontPreset } from "./fonts";
+import type { OutputFormat } from "./pipeline/compress";
 
 export interface PersistedSettings {
   // 明水印文字（界面上单独一栏，跟暗水印内容对称）
@@ -57,8 +57,8 @@ export const DEFAULT_SETTINGS: PersistedSettings = {
   visiblePosition: VISIBLE_WATERMARK_DEFAULTS.position,
   visibleOpacity: VISIBLE_WATERMARK_DEFAULTS.opacity,
   visibleFontSizeRatio: VISIBLE_WATERMARK_DEFAULTS.fontSizeRatio,
-  visibleFontPreset: 'sans',
-  visibleFontCustom: '',
+  visibleFontPreset: "sans",
+  visibleFontCustom: "",
   visibleFontWeight: VISIBLE_WATERMARK_DEFAULTS.fontWeight,
   visibleTileDensity: VISIBLE_WATERMARK_DEFAULTS.tileDensity,
   visibleRotationDeg: VISIBLE_WATERMARK_DEFAULTS.rotationDeg,
@@ -66,24 +66,24 @@ export const DEFAULT_SETTINGS: PersistedSettings = {
   visibleStrokeWidthRatio: VISIBLE_WATERMARK_DEFAULTS.strokeWidthRatio,
   visibleStrokeColor: VISIBLE_WATERMARK_DEFAULTS.strokeColor,
 
-  darkText: '',
+  darkText: "",
   darkStrength: 1,
 
-  artistText: '',
-  copyrightText: '',
+  artistText: "",
+  copyrightText: "",
 
-  outputFormat: 'jpeg',
-  jpegBackgroundColor: '#ffffff',
+  outputFormat: "jpeg",
+  jpegBackgroundColor: "#ffffff",
 
   maxDimension: 1600,
   quality: 0.85,
 };
 
-const STORAGE_KEY = 'pic-guard:settings:v2';
+const STORAGE_KEY = "pic-guard:settings:v2";
 
 function hasLocalStorage(): boolean {
   try {
-    return typeof localStorage !== 'undefined';
+    return typeof localStorage !== "undefined";
   } catch {
     return false;
   }

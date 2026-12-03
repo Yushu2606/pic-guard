@@ -8,9 +8,9 @@
  * 疏漏。UI 在选 PNG 时会隐藏/禁用版权输入框并提示这一点，不会静默丢失用户
  * 填的内容却假装写成功了。
  */
-import { writeCopyrightMetadata, type CopyrightFields } from './metadata';
+import { writeCopyrightMetadata, type CopyrightFields } from "./metadata";
 
-export type OutputFormat = 'jpeg' | 'png';
+export type OutputFormat = "jpeg" | "png";
 
 export interface CompressOptions {
   format: OutputFormat;
@@ -23,21 +23,24 @@ export interface CompressOptions {
 export function canvasToJpegBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error('JPEG 编码失败'))),
-      'image/jpeg',
-      quality
+      (blob) => (blob ? resolve(blob) : reject(new Error("JPEG 编码失败"))),
+      "image/jpeg",
+      quality,
     );
   });
 }
 
 export function canvasToPngBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('PNG 编码失败'))), 'image/png');
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error("PNG 编码失败"))),
+      "image/png",
+    );
   });
 }
 
 export async function exportFinal(canvas: HTMLCanvasElement, opts: CompressOptions): Promise<Blob> {
-  if (opts.format === 'png') {
+  if (opts.format === "png") {
     return canvasToPngBlob(canvas);
   }
   const raw = await canvasToJpegBlob(canvas, opts.quality);

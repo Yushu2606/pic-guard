@@ -8,9 +8,9 @@
  * 镂空的部分，硬贴上去要么水印本身消失在透明区里、要么显得莫名其妙。
  */
 
-import { getCtx2d } from './canvasUtils';
+import { getCtx2d } from "./canvasUtils";
 
-export type WatermarkPosition = 'corner' | 'center' | 'tile';
+export type WatermarkPosition = "corner" | "center" | "tile";
 
 export interface VisibleWatermarkOptions {
   text: string;
@@ -36,8 +36,8 @@ export interface VisibleWatermarkOptions {
 }
 
 export const VISIBLE_WATERMARK_DEFAULTS: VisibleWatermarkOptions = {
-  text: '@你的ID',
-  position: 'corner',
+  text: "@你的ID",
+  position: "corner",
   opacity: 0.55,
   fontSizeRatio: 0.045,
   fontFamily:
@@ -45,17 +45,23 @@ export const VISIBLE_WATERMARK_DEFAULTS: VisibleWatermarkOptions = {
   fontWeight: 600,
   tileDensity: 1,
   rotationDeg: 0,
-  textColor: '#ffffff',
+  textColor: "#ffffff",
   strokeWidthRatio: 0.09,
-  strokeColor: '#000000',
+  strokeColor: "#000000",
 };
 
 /** 字体预设——常见系统中文字体栈的默认值，具体预设列表见 lib/fonts.ts。 */
 export const FONT_STACK = VISIBLE_WATERMARK_DEFAULTS.fontFamily;
 
 function hexToRgba(hex: string, alpha: number): string {
-  const clean = hex.replace('#', '').trim();
-  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+  const clean = hex.replace("#", "").trim();
+  const full =
+    clean.length === 3
+      ? clean
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : clean;
   const r = parseInt(full.substring(0, 2), 16) || 0;
   const g = parseInt(full.substring(2, 4), 16) || 0;
   const b = parseInt(full.substring(4, 6), 16) || 0;
@@ -68,10 +74,10 @@ function drawStyledText(
   x: number,
   y: number,
   fontSize: number,
-  opts: VisibleWatermarkOptions
+  opts: VisibleWatermarkOptions,
 ): void {
   if (opts.strokeWidthRatio > 0) {
-    ctx.lineJoin = 'round';
+    ctx.lineJoin = "round";
     ctx.miterLimit = 2;
     ctx.lineWidth = Math.max(1, fontSize * opts.strokeWidthRatio);
     ctx.strokeStyle = hexToRgba(opts.strokeColor, Math.min(1, opts.opacity * 0.85));
@@ -82,7 +88,13 @@ function drawStyledText(
 }
 
 /** 采样一小块矩形区域的平均不透明度（0..1）。 */
-function sampleOpacity(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): number {
+function sampleOpacity(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+): number {
   if (w <= 0 || h <= 0) return 1;
   const { data } = ctx.getImageData(x, y, w, h);
   let sum = 0;
@@ -116,7 +128,9 @@ export const CORNER_OPAQUE_ENOUGH = 0.7;
  * 规则：右下角是默认首选（不透明时零回归 v1.0 行为），够门槛直接用；
  * 不够就依次试左下/右上/左上；都不够就选四个里最不透明的那个将就用。
  */
-export function chooseCornerIndex(opacities: readonly [number, number, number, number]): 0 | 1 | 2 | 3 {
+export function chooseCornerIndex(
+  opacities: readonly [number, number, number, number],
+): 0 | 1 | 2 | 3 {
   for (let i = 0; i < 4; i++) {
     if (opacities[i] >= CORNER_OPAQUE_ENOUGH) return i as 0 | 1 | 2 | 3;
   }
@@ -136,16 +150,22 @@ function pickCornerAnchor(
   ctx: CanvasRenderingContext2D,
   width: number,
   height: number,
-  fontSize: number
+  fontSize: number,
 ): { x: number; y: number; align: CanvasTextAlign } {
   const padding = fontSize * 0.9;
   const sampleSize = Math.min(width, height, Math.max(fontSize * 3, 60));
 
   const candidates: CornerCandidate[] = [
-    { x: width - padding, y: height - padding, align: 'right', sx: width - sampleSize, sy: height - sampleSize },
-    { x: padding, y: height - padding, align: 'left', sx: 0, sy: height - sampleSize },
-    { x: width - padding, y: padding, align: 'right', sx: width - sampleSize, sy: 0 },
-    { x: padding, y: padding, align: 'left', sx: 0, sy: 0 },
+    {
+      x: width - padding,
+      y: height - padding,
+      align: "right",
+      sx: width - sampleSize,
+      sy: height - sampleSize,
+    },
+    { x: padding, y: height - padding, align: "left", sx: 0, sy: height - sampleSize },
+    { x: width - padding, y: padding, align: "right", sx: width - sampleSize, sy: 0 },
+    { x: padding, y: padding, align: "left", sx: 0, sy: 0 },
   ];
 
   const opacities = candidates.map((c) => {
@@ -158,7 +178,10 @@ function pickCornerAnchor(
   return { x: chosen.x, y: chosen.y, align: chosen.align };
 }
 
-export function drawVisibleWatermark(canvas: HTMLCanvasElement, opts: VisibleWatermarkOptions): void {
+export function drawVisibleWatermark(
+  canvas: HTMLCanvasElement,
+  opts: VisibleWatermarkOptions,
+): void {
   const text = opts.text.trim();
   if (!text) return;
 
@@ -169,10 +192,10 @@ export function drawVisibleWatermark(canvas: HTMLCanvasElement, opts: VisibleWat
 
   ctx.save();
   ctx.font = `${opts.fontWeight} ${fontSize}px ${opts.fontFamily}`;
-  ctx.textBaseline = 'middle';
-  ctx.textAlign = 'center';
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "center";
 
-  if (opts.position === 'corner') {
+  if (opts.position === "corner") {
     const anchor = pickCornerAnchor(ctx, width, height, fontSize);
     if (rotationRad === 0) {
       ctx.textAlign = anchor.align;
@@ -181,11 +204,11 @@ export function drawVisibleWatermark(canvas: HTMLCanvasElement, opts: VisibleWat
       ctx.save();
       ctx.translate(anchor.x, anchor.y);
       ctx.rotate(rotationRad);
-      ctx.textAlign = 'center'; // 旋转后以锚点为中心画，避免 align 跟旋转方向打架
+      ctx.textAlign = "center"; // 旋转后以锚点为中心画，避免 align 跟旋转方向打架
       drawStyledText(ctx, text, 0, 0, fontSize, opts);
       ctx.restore();
     }
-  } else if (opts.position === 'center') {
+  } else if (opts.position === "center") {
     const bigFont = Math.round(fontSize * 1.8);
     ctx.font = `${opts.fontWeight} ${bigFont}px ${opts.fontFamily}`;
     ctx.save();

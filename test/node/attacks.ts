@@ -5,12 +5,16 @@
  * 应用的行为，比手搓一个简化重采样更有说服力。提取算法（blockWatermark.ts）
  * 在浏览器和这里跑的是同一份源码，不受影响。
  */
-import sharp from 'sharp';
-import type { PixelBuffer } from '../../src/lib/core/blockWatermark';
+import sharp from "sharp";
+import type { PixelBuffer } from "../../src/lib/core/blockWatermark";
 
 async function toPixelBuffer(input: ReturnType<typeof sharp>): Promise<PixelBuffer> {
   const { data, info } = await input.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  return { data: new Uint8ClampedArray(data.buffer, data.byteOffset, data.length), width: info.width, height: info.height };
+  return {
+    data: new Uint8ClampedArray(data.buffer, data.byteOffset, data.length),
+    width: info.width,
+    height: info.height,
+  };
 }
 
 function fromPixelBuffer(img: PixelBuffer): ReturnType<typeof sharp> {
@@ -21,7 +25,9 @@ function fromPixelBuffer(img: PixelBuffer): ReturnType<typeof sharp> {
 
 /** JPEG 编码然后立刻解码回像素——模拟"图片被重新压缩一次"。 */
 export async function jpegRecompress(img: PixelBuffer, quality: number): Promise<PixelBuffer> {
-  const jpegBuf = await fromPixelBuffer(img).jpeg({ quality: Math.round(quality * 100) }).toBuffer();
+  const jpegBuf = await fromPixelBuffer(img)
+    .jpeg({ quality: Math.round(quality * 100) })
+    .toBuffer();
   return toPixelBuffer(sharp(jpegBuf));
 }
 
@@ -33,7 +39,11 @@ export async function resizeScale(img: PixelBuffer, scale: number): Promise<Pixe
 }
 
 /** 缩放到给定的精确像素尺寸——验印重同步搜索用的就是这个（浏览器端用 Canvas 的等价实现）。 */
-export async function resizeExact(img: PixelBuffer, width: number, height: number): Promise<PixelBuffer> {
+export async function resizeExact(
+  img: PixelBuffer,
+  width: number,
+  height: number,
+): Promise<PixelBuffer> {
   return toPixelBuffer(fromPixelBuffer(img).resize(width, height));
 }
 
@@ -53,12 +63,15 @@ export function cropEdges(img: PixelBuffer, fracEachSide: number): PixelBuffer {
 }
 
 /** 生成一次真实的"降采样 + JPEG 导出"，得到攻击测试的起点（模拟流水线第 1/4 步）。 */
-export async function toBaselineJpegPixels(img: PixelBuffer, quality: number): Promise<PixelBuffer> {
+export async function toBaselineJpegPixels(
+  img: PixelBuffer,
+  quality: number,
+): Promise<PixelBuffer> {
   return jpegRecompress(img, quality);
 }
 
 function hexToRgbTuple(hex: string): { r: number; g: number; b: number } {
-  const clean = hex.replace('#', '');
+  const clean = hex.replace("#", "");
   return {
     r: parseInt(clean.substring(0, 2), 16) || 0,
     g: parseInt(clean.substring(2, 4), 16) || 0,
@@ -73,7 +86,7 @@ function hexToRgbTuple(hex: string): { r: number; g: number; b: number } {
  * 专门用来测"透明图先铺底转 JPEG 再提取"这条退化路径（见 run-watermark-
  * attack-report.ts 的透明图测试）。
  */
-export async function flattenToColor(img: PixelBuffer, hexColor = '#ffffff'): Promise<PixelBuffer> {
+export async function flattenToColor(img: PixelBuffer, hexColor = "#ffffff"): Promise<PixelBuffer> {
   const background = hexToRgbTuple(hexColor);
   return toPixelBuffer(fromPixelBuffer(img).flatten({ background }));
 }

@@ -2,14 +2,22 @@
  * 程序生成测试图（渐变 / 噪声 / 图形混合），绝不读取任何真实图片文件。
  * 全部基于确定性 PRNG，种子固定，方便复现实验结果。
  */
-import { mulberry32 } from './prng';
-import type { PixelBuffer } from '../../src/lib/core/blockWatermark';
+import { mulberry32 } from "./prng";
+import type { PixelBuffer } from "../../src/lib/core/blockWatermark";
 
 function makeBuffer(width: number, height: number): PixelBuffer {
   return { data: new Uint8ClampedArray(width * height * 4), width, height };
 }
 
-function setPixel(buf: PixelBuffer, x: number, y: number, r: number, g: number, b: number, a = 255): void {
+function setPixel(
+  buf: PixelBuffer,
+  x: number,
+  y: number,
+  r: number,
+  g: number,
+  b: number,
+  a = 255,
+): void {
   const o = (y * buf.width + x) * 4;
   buf.data[o] = r;
   buf.data[o + 1] = g;
@@ -36,7 +44,7 @@ export function genGradient(width: number, height: number, seed: number): PixelB
         y,
         c0[0] + (c1[0] - c0[0]) * t,
         c0[1] + (c1[1] - c0[1]) * t,
-        c0[2] + (c1[2] - c0[2]) * t
+        c0[2] + (c1[2] - c0[2]) * t,
       );
     }
   }
@@ -129,17 +137,27 @@ export function genTransparentTestImage(width: number, height: number, seed: num
   return buf;
 }
 
-export type TestImageKind = 'gradient' | 'noise' | 'shape-mix';
+export type TestImageKind = "gradient" | "noise" | "shape-mix";
 
-export function genTestImage(kind: TestImageKind, width: number, height: number, seed: number): PixelBuffer {
-  if (kind === 'gradient') return genGradient(width, height, seed);
-  if (kind === 'noise') return genNoise(width, height, seed);
+export function genTestImage(
+  kind: TestImageKind,
+  width: number,
+  height: number,
+  seed: number,
+): PixelBuffer {
+  if (kind === "gradient") return genGradient(width, height, seed);
+  if (kind === "noise") return genNoise(width, height, seed);
   return genShapeMix(width, height, seed);
 }
 
 /** 生成一批混合类型的测试图，供攻击实测使用。 */
-export function genTestSuite(count: number, width: number, height: number, baseSeed: number): PixelBuffer[] {
-  const kinds: TestImageKind[] = ['gradient', 'noise', 'shape-mix'];
+export function genTestSuite(
+  count: number,
+  width: number,
+  height: number,
+  baseSeed: number,
+): PixelBuffer[] {
+  const kinds: TestImageKind[] = ["gradient", "noise", "shape-mix"];
   const out: PixelBuffer[] = [];
   for (let i = 0; i < count; i++) {
     const kind = kinds[i % kinds.length];
@@ -149,7 +167,12 @@ export function genTestSuite(count: number, width: number, height: number, baseS
 }
 
 /** 生成一批带透明通道的测试图（光效/水感构图），供 alpha 感知暗水印测试用。 */
-export function genTransparentTestSuite(count: number, width: number, height: number, baseSeed: number): PixelBuffer[] {
+export function genTransparentTestSuite(
+  count: number,
+  width: number,
+  height: number,
+  baseSeed: number,
+): PixelBuffer[] {
   const out: PixelBuffer[] = [];
   for (let i = 0; i < count; i++) {
     out.push(genTransparentTestImage(width, height, baseSeed + i * 7919));

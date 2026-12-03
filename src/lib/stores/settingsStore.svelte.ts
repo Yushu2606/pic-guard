@@ -1,5 +1,5 @@
 /** Svelte 5 rune 包装：设置对象改了就自动存 localStorage，页面打开时自动读回来。 */
-import { DEFAULT_SETTINGS, loadSettings, saveSettings, type PersistedSettings } from '../settings';
+import { DEFAULT_SETTINGS, loadSettings, saveSettings, type PersistedSettings } from "../settings";
 
 function createSettingsStore() {
   const state = $state<PersistedSettings>(loadSettings());

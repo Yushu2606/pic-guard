@@ -7,11 +7,17 @@
  * 感知规则自动只在近不透明块上嵌入。两条路径共用同一份下游代码（降采样/
  * 明水印/暗水印/导出），分支只在"要不要铺底"这一个点上，别处不重复。
  */
-import { flattenToColor, preserveAlphaCanvas, downsampleCanvas, getCtx2d, fileToCanvas } from './canvasUtils';
-import { drawVisibleWatermark, type VisibleWatermarkOptions } from './visibleWatermark';
-import { exportFinal, type OutputFormat } from './compress';
-import type { CopyrightFields } from './metadata';
-import { embedWatermark, type PixelBuffer } from '../core/blockWatermark';
+import {
+  flattenToColor,
+  preserveAlphaCanvas,
+  downsampleCanvas,
+  getCtx2d,
+  fileToCanvas,
+} from "./canvasUtils";
+import { drawVisibleWatermark, type VisibleWatermarkOptions } from "./visibleWatermark";
+import { exportFinal, type OutputFormat } from "./compress";
+import type { CopyrightFields } from "./metadata";
+import { embedWatermark, type PixelBuffer } from "../core/blockWatermark";
 
 export interface PipelineOptions {
   maxDimension: number;
@@ -57,7 +63,7 @@ const noDarkWatermark: DarkWatermarkOutcome = {
   skipped: false,
   truncated: false,
   usedBytes: 0,
-  usedText: '',
+  usedText: "",
   capacityBytes: 0,
   totalBlocks: 0,
   participatingBlocks: 0,
@@ -69,7 +75,7 @@ export async function processImage(file: File, opts: PipelineOptions): Promise<P
 
   const srcCanvas = await fileToCanvas(file);
   let canvas =
-    opts.outputFormat === 'png'
+    opts.outputFormat === "png"
       ? preserveAlphaCanvas(srcCanvas, srcCanvas.width, srcCanvas.height)
       : flattenToColor(srcCanvas, srcCanvas.width, srcCanvas.height, opts.jpegBackgroundColor);
 
@@ -82,7 +88,11 @@ export async function processImage(file: File, opts: PipelineOptions): Promise<P
   if (darkText) {
     const ctx = getCtx2d(canvas);
     const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const pixelBuffer: PixelBuffer = { data: imageData.data, width: canvas.width, height: canvas.height };
+    const pixelBuffer: PixelBuffer = {
+      data: imageData.data,
+      width: canvas.width,
+      height: canvas.height,
+    };
     const embedResult = embedWatermark(pixelBuffer, darkText, { strength: opts.darkStrength });
 
     if (!embedResult.skipped) {
@@ -106,7 +116,7 @@ export async function processImage(file: File, opts: PipelineOptions): Promise<P
   const blob = await exportFinal(canvas, {
     format: opts.outputFormat,
     quality: opts.quality,
-    copyright: opts.outputFormat === 'jpeg' ? opts.copyright : undefined,
+    copyright: opts.outputFormat === "jpeg" ? opts.copyright : undefined,
   });
 
   const t1 = performance.now();
@@ -133,7 +143,7 @@ export interface BatchProgress {
 export async function processBatch(
   files: File[],
   opts: PipelineOptions,
-  onProgress?: (p: BatchProgress) => void
+  onProgress?: (p: BatchProgress) => void,
 ): Promise<PipelineResult[]> {
   const results: PipelineResult[] = [];
   for (let i = 0; i < files.length; i++) {
@@ -143,27 +153,30 @@ export async function processBatch(
     // 让出主线程一帧，批量处理时进度条/取消按钮能有响应
     await new Promise((r) => setTimeout(r, 0));
   }
-  onProgress?.({ done: files.length, total: files.length, currentName: '' });
+  onProgress?.({ done: files.length, total: files.length, currentName: "" });
   return results;
 }
 
 function suggestOutputName(originalName: string, format: OutputFormat): string {
-  const dot = originalName.lastIndexOf('.');
+  const dot = originalName.lastIndexOf(".");
   const base = dot > 0 ? originalName.slice(0, dot) : originalName;
-  const ext = format === 'png' ? 'png' : 'jpg';
+  const ext = format === "png" ? "png" : "jpg";
   return `${base}_pic-guard.${ext}`;
 }
 
 export async function zipResults(results: PipelineResult[]): Promise<Blob> {
-  const { default: JSZip } = await import('jszip');
+  const { default: JSZip } = await import("jszip");
   const zip = new JSZip();
   const usedNames = new Set<string>();
   for (const r of results) {
-    const ext = r.format === 'png' ? 'png' : 'jpg';
+    const ext = r.format === "png" ? "png" : "jpg";
     let name = suggestOutputName(r.fileName, r.format);
     let i = 2;
     while (usedNames.has(name)) {
-      name = suggestOutputName(r.fileName, r.format).replace(new RegExp(`\\.${ext}$`), `_${i}.${ext}`);
+      name = suggestOutputName(r.fileName, r.format).replace(
+        new RegExp(`\\.${ext}$`),
+        `_${i}.${ext}`,
+      );
       i++;
     }
     usedNames.add(name);
@@ -173,7 +186,7 @@ export async function zipResults(results: PipelineResult[]): Promise<Blob> {
     // 两边环境都认，行为更一致。
     zip.file(name, await r.blob.arrayBuffer());
   }
-  return zip.generateAsync({ type: 'blob' });
+  return zip.generateAsync({ type: "blob" });
 }
 
 export { suggestOutputName };

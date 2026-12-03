@@ -23,10 +23,10 @@
  * THRESHOLD 和 blockParticipates 的说明）。
  */
 
-import { dct2d, idct2d, BLOCK_SIZE } from './dct';
-import { rgbToY, clamp255 } from './colorspace';
-import { blockSlot, WATERMARK_SEED } from './hash';
-import { buildFrameBits, parseFrameBits, TOTAL_FRAME_BITS, MAX_PAYLOAD_BYTES } from './textCodec';
+import { dct2d, idct2d, BLOCK_SIZE } from "./dct";
+import { rgbToY, clamp255 } from "./colorspace";
+import { blockSlot, WATERMARK_SEED } from "./hash";
+import { buildFrameBits, parseFrameBits, TOTAL_FRAME_BITS, MAX_PAYLOAD_BYTES } from "./textCodec";
 
 export interface PixelBuffer {
   data: Uint8ClampedArray;
@@ -147,7 +147,7 @@ function extractBlockY(
   width: number,
   px: number,
   py: number,
-  out: Float64Array
+  out: Float64Array,
 ): void {
   for (let ly = 0; ly < BLOCK_SIZE; ly++) {
     const rowOff = ((py + ly) * width + px) * 4;
@@ -164,7 +164,12 @@ function extractBlockY(
  * 对每个块都返回 true，等价于 v1.0 的"无条件全部参与"——这是刻意的，
  * 保证旧行为在不透明场景下零回归。
  */
-function blockParticipates(data: Uint8ClampedArray, width: number, px: number, py: number): boolean {
+function blockParticipates(
+  data: Uint8ClampedArray,
+  width: number,
+  px: number,
+  py: number,
+): boolean {
   for (let ly = 0; ly < BLOCK_SIZE; ly++) {
     const rowOff = ((py + ly) * width + px) * 4;
     for (let lx = 0; lx < BLOCK_SIZE; lx++) {
@@ -228,7 +233,11 @@ export function estimateCapacity(image: PixelBuffer): CapacityEstimate {
   return { totalBlocks, participatingBlocks, averageRedundancy, minSlotVotes, reliable };
 }
 
-export function embedWatermark(image: PixelBuffer, text: string, opts: EmbedOptions = {}): EmbedResult {
+export function embedWatermark(
+  image: PixelBuffer,
+  text: string,
+  opts: EmbedOptions = {},
+): EmbedResult {
   const strength = opts.strength ?? 1;
   const delta = DEFAULT_DELTA * strength;
   const { width, height, data } = image;
@@ -243,11 +252,11 @@ export function embedWatermark(image: PixelBuffer, text: string, opts: EmbedOpti
       skipped: true,
       skipReason:
         capacity.participatingBlocks < capacity.totalBlocks
-          ? '透明区域过大，暗水印容量不足'
-          : '图片尺寸过小，嵌入冗余不足',
+          ? "透明区域过大，暗水印容量不足"
+          : "图片尺寸过小，嵌入冗余不足",
       truncated: frame.truncated,
       usedBytes: 0,
-      usedText: '',
+      usedText: "",
       capacityBytes: MAX_PAYLOAD_BYTES,
       blockRows: rows,
       blockCols: cols,
@@ -397,7 +406,7 @@ const RESYNC_JITTER_PX = [0, 3, -3, 6, -6, -9, 9];
 export type ResampleFn = (
   image: PixelBuffer,
   width: number,
-  height: number
+  height: number,
 ) => PixelBuffer | Promise<PixelBuffer>;
 
 export interface ResyncExtractResult extends ExtractResult {
@@ -410,7 +419,7 @@ export interface ResyncExtractResult extends ExtractResult {
 export async function extractWatermarkWithResync(
   image: PixelBuffer,
   resample: ResampleFn,
-  anchors: number[] = RESYNC_ANCHOR_LONG_EDGES
+  anchors: number[] = RESYNC_ANCHOR_LONG_EDGES,
 ): Promise<ResyncExtractResult> {
   let attempts = 1;
   const direct = extractWatermark(image);

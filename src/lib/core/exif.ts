@@ -44,7 +44,8 @@ interface IfdEntryPlan {
 export function buildExifApp1(fields: CopyrightFields): Uint8Array | null {
   const entries: { tag: number; valueBytes: Uint8Array }[] = [];
   if (fields.artist) entries.push({ tag: EXIF_ARTIST_TAG, valueBytes: asciiBytesZ(fields.artist) });
-  if (fields.copyright) entries.push({ tag: EXIF_COPYRIGHT_TAG, valueBytes: asciiBytesZ(fields.copyright) });
+  if (fields.copyright)
+    entries.push({ tag: EXIF_COPYRIGHT_TAG, valueBytes: asciiBytesZ(fields.copyright) });
   if (entries.length === 0) return null;
   entries.sort((a, b) => a.tag - b.tag); // EXIF 规范要求 IFD 条目按 tag 升序排列
 
@@ -57,7 +58,14 @@ export function buildExifApp1(fields: CopyrightFields): Uint8Array | null {
     const inline = e.valueBytes.length <= 4;
     const offset = inline ? 0 : cursor;
     if (!inline) cursor += e.valueBytes.length + (e.valueBytes.length % 2);
-    return { tag: e.tag, type: 2, count: e.valueBytes.length, valueBytes: e.valueBytes, inline, offset };
+    return {
+      tag: e.tag,
+      type: 2,
+      count: e.valueBytes.length,
+      valueBytes: e.valueBytes,
+      inline,
+      offset,
+    };
   });
 
   const tiff = new Uint8Array(cursor);
@@ -91,7 +99,7 @@ export function buildExifApp1(fields: CopyrightFields): Uint8Array | null {
     if (!e.inline) tiff.set(e.valueBytes, e.offset);
   }
 
-  const signature = new TextEncoder().encode('Exif\0\0');
+  const signature = new TextEncoder().encode("Exif\0\0");
   const payloadLen = signature.length + tiff.length;
   const app1 = new Uint8Array(4 + payloadLen);
   const av = new DataView(app1.buffer);
@@ -106,7 +114,7 @@ export function buildExifApp1(fields: CopyrightFields): Uint8Array | null {
 /** 把一个 APPn 段插入 JPEG 字节流：紧跟 SOI，跳过已有的连续 APP0(JFIF) 段。 */
 export function injectApp1(jpegBytes: Uint8Array, segment: Uint8Array): Uint8Array {
   if (jpegBytes.length < 4 || jpegBytes[0] !== 0xff || jpegBytes[1] !== 0xd8) {
-    throw new Error('不是有效的 JPEG（缺 SOI 标记）');
+    throw new Error("不是有效的 JPEG（缺 SOI 标记）");
   }
   let insertAt = 2;
   while (insertAt + 4 <= jpegBytes.length) {
@@ -125,7 +133,7 @@ export function injectApp1(jpegBytes: Uint8Array, segment: Uint8Array): Uint8Arr
 /** 从 JPEG 字节流读出 Artist / Copyright（找第一个签名是 "Exif\0\0" 的 APP1 段）。验印页用。 */
 export function readExifCopyright(jpegBytes: Uint8Array): CopyrightFields {
   const result: CopyrightFields = {};
-  const decoder = new TextDecoder('utf-8');
+  const decoder = new TextDecoder("utf-8");
   let pos = 2;
   while (pos + 4 <= jpegBytes.length) {
     const marker = (jpegBytes[pos] << 8) | jpegBytes[pos + 1];
@@ -134,7 +142,7 @@ export function readExifCopyright(jpegBytes: Uint8Array): CopyrightFields {
     if (marker === 0xffe1) {
       const segStart = pos + 4;
       const sig = decoder.decode(jpegBytes.subarray(segStart, segStart + 6));
-      if (sig === 'Exif\0\0') {
+      if (sig === "Exif\0\0") {
         parseExifTiff(jpegBytes, segStart + 6, result);
       }
     }
@@ -152,7 +160,7 @@ function parseExifTiff(bytes: Uint8Array, tiffStart: number, out: CopyrightField
   if (p + 2 > bytes.length) return;
   const count = view.getUint16(p, little);
   p += 2;
-  const decoder = new TextDecoder('utf-8');
+  const decoder = new TextDecoder("utf-8");
   for (let i = 0; i < count; i++) {
     const entryOffset = p + i * 12;
     if (entryOffset + 12 > bytes.length) break;
@@ -160,7 +168,8 @@ function parseExifTiff(bytes: Uint8Array, tiffStart: number, out: CopyrightField
     const type = view.getUint16(entryOffset + 2, little);
     const cnt = view.getUint32(entryOffset + 4, little);
     if ((tag === EXIF_ARTIST_TAG || tag === EXIF_COPYRIGHT_TAG) && type === 2) {
-      const valueStart = cnt <= 4 ? entryOffset + 8 : tiffStart + view.getUint32(entryOffset + 8, little);
+      const valueStart =
+        cnt <= 4 ? entryOffset + 8 : tiffStart + view.getUint32(entryOffset + 8, little);
       if (valueStart < 0 || valueStart + cnt > bytes.length) continue;
       const raw = bytes.subarray(valueStart, valueStart + cnt);
       let end = raw.length;

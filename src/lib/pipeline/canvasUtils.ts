@@ -5,15 +5,15 @@
  */
 
 export function makeCanvas(width: number, height: number): HTMLCanvasElement {
-  const canvas = document.createElement('canvas');
+  const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   return canvas;
 }
 
 export function getCtx2d(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('无法获取 2D 画布上下文');
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("无法获取 2D 画布上下文");
   return ctx;
 }
 
@@ -36,7 +36,7 @@ export function flattenToColor(
   source: CanvasImageSource,
   width: number,
   height: number,
-  hexColor: string = '#ffffff'
+  hexColor: string = "#ffffff",
 ): HTMLCanvasElement {
   const canvas = makeCanvas(width, height);
   const ctx = getCtx2d(canvas);
@@ -47,7 +47,11 @@ export function flattenToColor(
 }
 
 /** PNG 输出路径用：原样拷贝到新画布，保留 alpha，不做任何合成。 */
-export function preserveAlphaCanvas(source: CanvasImageSource, width: number, height: number): HTMLCanvasElement {
+export function preserveAlphaCanvas(
+  source: CanvasImageSource,
+  width: number,
+  height: number,
+): HTMLCanvasElement {
   const canvas = makeCanvas(width, height);
   const ctx = getCtx2d(canvas);
   ctx.drawImage(source, 0, 0, width, height);
@@ -77,7 +81,7 @@ function stepResize(source: CanvasImageSource, destW: number, destH: number): HT
   const canvas = makeCanvas(destW, destH);
   const ctx = getCtx2d(canvas);
   ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
+  ctx.imageSmoothingQuality = "high";
   ctx.drawImage(source, 0, 0, destW, destH);
   return canvas;
 }
@@ -86,7 +90,10 @@ function stepResize(source: CanvasImageSource, destW: number, destH: number): HT
  * 等比降采样到长边不超过 maxDimension；小图不放大。
  * 缩小比例较大时分多步（每步不超过 2:1）逐步减半，比一步到位更清晰。
  */
-export function downsampleCanvas(source: HTMLCanvasElement, maxDimension: number): HTMLCanvasElement {
+export function downsampleCanvas(
+  source: HTMLCanvasElement,
+  maxDimension: number,
+): HTMLCanvasElement {
   const { width, height } = source;
   const longEdge = Math.max(width, height);
   if (longEdge <= maxDimension) return source;
@@ -107,7 +114,7 @@ export function downsampleCanvas(source: HTMLCanvasElement, maxDimension: number
 export function canvasResampleExact(
   image: { data: Uint8ClampedArray; width: number; height: number },
   width: number,
-  height: number
+  height: number,
 ): { data: Uint8ClampedArray; width: number; height: number } {
   const srcCanvas = makeCanvas(image.width, image.height);
   const srcCtx = getCtx2d(srcCanvas);
@@ -116,7 +123,7 @@ export function canvasResampleExact(
   const destCanvas = makeCanvas(width, height);
   const destCtx = getCtx2d(destCanvas);
   destCtx.imageSmoothingEnabled = true;
-  destCtx.imageSmoothingQuality = 'high';
+  destCtx.imageSmoothingQuality = "high";
   destCtx.drawImage(srcCanvas, 0, 0, width, height);
   const imgData = destCtx.getImageData(0, 0, width, height);
   return { data: imgData.data, width, height };

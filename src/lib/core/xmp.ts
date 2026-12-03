@@ -4,16 +4,16 @@
  * 天然、干净地支持中文——这是"版权署名"选它做主力表达方式的原因，
  * EXIF（见 exif.ts）作兼容性兜底，两者都写。
  */
-import type { CopyrightFields } from './exif';
+import type { CopyrightFields } from "./exif";
 
-const XMP_SIGNATURE = 'http://ns.adobe.com/xap/1.0/\0';
+const XMP_SIGNATURE = "http://ns.adobe.com/xap/1.0/\0";
 
 function escapeXml(s: string): string {
-  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 function unescapeXml(s: string): string {
-  return s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+  return s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 }
 
 export function buildXmpApp1(fields: CopyrightFields): Uint8Array | null {
@@ -21,10 +21,10 @@ export function buildXmpApp1(fields: CopyrightFields): Uint8Array | null {
 
   const creatorXml = fields.artist
     ? `<dc:creator><rdf:Seq><rdf:li>${escapeXml(fields.artist)}</rdf:li></rdf:Seq></dc:creator>`
-    : '';
+    : "";
   const rightsXml = fields.copyright
     ? `<dc:rights><rdf:Alt><rdf:li xml:lang="x-default">${escapeXml(fields.copyright)}</rdf:li></rdf:Alt></dc:rights>`
-    : '';
+    : "";
 
   const packet =
     `<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?>` +
@@ -53,7 +53,7 @@ export function buildXmpApp1(fields: CopyrightFields): Uint8Array | null {
 
 export function readXmpCopyright(jpegBytes: Uint8Array): CopyrightFields {
   const result: CopyrightFields = {};
-  const decoder = new TextDecoder('utf-8');
+  const decoder = new TextDecoder("utf-8");
   const sigLen = XMP_SIGNATURE.length;
   let pos = 2;
   while (pos + 4 <= jpegBytes.length) {

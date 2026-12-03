@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import "tailwindcss";
 
 /*
  * 主题实现说明（交付报告里也会提一遍）：
@@ -40,9 +40,10 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 0.25rem);
 
-  --font-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', 'Helvetica Neue',
-    Arial, sans-serif;
-  --font-serif: 'Songti SC', 'STSong', 'Noto Serif SC', ui-serif, Georgia, serif;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI",
+    "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Songti SC", "STSong", "Noto Serif SC", ui-serif, Georgia, serif;
 }
 
 :root {
@@ -110,10 +111,10 @@
 }
 
 /* 手动 dark 类，给以后想加"跟随系统 / 强制切换"开关留口子；目前只有 prefers-color-scheme 驱动 */
-:root[data-theme='dark'] {
+:root[data-theme="dark"] {
   color-scheme: dark;
 }
-:root[data-theme='light'] {
+:root[data-theme="light"] {
   color-scheme: light;
 }
 

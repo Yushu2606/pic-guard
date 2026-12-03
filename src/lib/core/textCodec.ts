@@ -19,7 +19,7 @@ export const PAYLOAD_BITS = MAX_PAYLOAD_BYTES * 8;
 export const TOTAL_FRAME_BITS = HEADER_BITS + PAYLOAD_BITS + CHECKSUM_BITS; // 280
 
 const encoder = new TextEncoder();
-const decoder = new TextDecoder('utf-8', { fatal: false });
+const decoder = new TextDecoder("utf-8", { fatal: false });
 
 /**
  * CRC-16/CCITT-FALSE（多项式 0x1021，初值 0xFFFF）。
@@ -43,13 +43,16 @@ export function crc16(bytes: Uint8Array): number {
 }
 
 /** 按 UTF-8 字符边界截断，绝不切碎多字节字符（中文一个字 3 字节，会整字保留或整字舍弃）。 */
-export function truncateUtf8(text: string, maxBytes: number): { text: string; bytes: Uint8Array; truncated: boolean } {
+export function truncateUtf8(
+  text: string,
+  maxBytes: number,
+): { text: string; bytes: Uint8Array; truncated: boolean } {
   const full = encoder.encode(text);
   if (full.length <= maxBytes) {
     return { text, bytes: full, truncated: false };
   }
   let used = 0;
-  let result = '';
+  let result = "";
   for (const ch of text) {
     const chLen = encoder.encode(ch).length;
     if (used + chLen > maxBytes) break;
@@ -117,11 +120,11 @@ export interface ParsedFrame {
 /** 从提取出的（多数投票后的）比特帧还原文本；CRC 不匹配就判定为"未检出"。 */
 export function parseFrameBits(bits: Uint8Array): ParsedFrame {
   if (bits.length !== TOTAL_FRAME_BITS) {
-    return { valid: false, text: '', byteLength: 0 };
+    return { valid: false, text: "", byteLength: 0 };
   }
   const length = bitsToByte(bits, 0);
   if (length < 0 || length > MAX_PAYLOAD_BYTES) {
-    return { valid: false, text: '', byteLength: 0 };
+    return { valid: false, text: "", byteLength: 0 };
   }
   const payload = new Uint8Array(length);
   for (let i = 0; i < length; i++) {
@@ -130,7 +133,7 @@ export function parseFrameBits(bits: Uint8Array): ParsedFrame {
   const checksum = bitsToUint16(bits, HEADER_BITS + PAYLOAD_BITS);
   const expected = crc16(payload);
   if (checksum !== expected) {
-    return { valid: false, text: '', byteLength: length };
+    return { valid: false, text: "", byteLength: length };
   }
   const text = decoder.decode(payload);
   return { valid: true, text, byteLength: length };
